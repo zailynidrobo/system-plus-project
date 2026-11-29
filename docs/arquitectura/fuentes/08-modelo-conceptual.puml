@@ -110,7 +110,7 @@ Programa "1" *-- "1..*" Modulo : se divide en >
 Modulo "1" *-- "1..*" Competencia : define >
 Competencia "1" *-- "*" RevisionCompetencia : guarda >
 Modulo "1" -- "*" EstructuraCampos : configura >
-Competencia "1" -- "0..1" GuiaBase : se trabaja en <
+Competencia "1" -- "*" GuiaBase : se trabaja en <
 Modulo "1" -- "*" GuiaBase : agrupa >
 GuiaBase "1" *-- "1..*" VersionGuia : guarda >
 GuiaBase "1" *-- "*" Material : incluye >

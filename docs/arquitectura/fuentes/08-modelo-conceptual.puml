@@ -1,0 +1,128 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam classFontSize 13
+skinparam classAttributeFontSize 11
+skinparam ArrowColor 23306B
+skinparam classBorderColor 23306B
+skinparam classBackgroundColor EEF0F6
+skinparam classHeaderBackgroundColor D9DDEB
+skinparam packageBorderColor 9AA0B4
+skinparam packageFontColor 23306B
+hide circle
+hide methods
+title Modelo conceptual · System Plus
+
+package "Personas y acceso" {
+  class Usuario {
+    nombre y apellido
+    correo
+    estado: activo o inactivo
+  }
+  class Rol {
+    administrador
+    coordinador
+    docente
+    docente autorizado
+  }
+}
+package "Programa académico" {
+  class Programa {
+    código
+    nombre
+    sede y cohorte
+  }
+  class Modulo as "Módulo" {
+    código
+    nombre
+    tipo
+    estado: vigente o inhabilitado
+  }
+  class Competencia {
+    código
+    enunciado
+    versión
+  }
+  class RevisionCompetencia as "Revisión de competencia" {
+    versión
+    enunciado anterior
+    fecha y autor
+  }
+}
+package "Guías" {
+  class EstructuraCampos as "Estructura de campos" {
+    campos de la guía
+    versión
+  }
+  class GuiaBase as "Guía base" {
+    código
+    título
+    estado: borrador o publicada
+    versión vigente
+  }
+  class VersionGuia as "Versión de la guía" {
+    número
+    contenido
+    fecha y autor
+  }
+  class Material as "Material de apoyo" {
+    nombre del archivo
+    tamaño: máx. 12 MB
+  }
+  class VersionPersonalizada as "Versión personalizada" {
+    nombre: grupo
+    contenido adaptado
+    complemento
+  }
+}
+package "Mejora continua" {
+  class Sugerencia {
+    campo sugerido
+    texto propuesto
+    justificación
+    estado: pendiente o aprobada o rechazada
+    fecha límite
+  }
+  class Notificacion as "Notificación" {
+    tipo
+    mensaje
+    leída
+  }
+  class Plazo as "Plazo de respuesta" {
+    días hábiles límite
+    días hábiles de aviso
+  }
+}
+package "Control" {
+  class EventoAuditoria as "Evento de auditoría" {
+    acción
+    resultado
+    fecha, IP y usuario
+  }
+  class PeriodoBloqueo as "Periodo de bloqueo" {
+    inicio y fin
+    motivo
+  }
+}
+
+Usuario "*" -- "1" Rol : tiene >
+Programa "1" *-- "1..*" Modulo : se divide en >
+Modulo "1" *-- "1..*" Competencia : define >
+Competencia "1" *-- "*" RevisionCompetencia : guarda >
+Modulo "1" -- "*" EstructuraCampos : configura >
+Competencia "1" -- "0..1" GuiaBase : se trabaja en <
+Modulo "1" -- "*" GuiaBase : agrupa >
+GuiaBase "1" *-- "1..*" VersionGuia : guarda >
+GuiaBase "1" *-- "*" Material : incluye >
+Usuario "*" -- "*" Modulo : docente asignado a >
+GuiaBase "1" -- "*" VersionPersonalizada : se adapta en >
+Usuario "1" -- "*" VersionPersonalizada : crea >
+Usuario "1" -- "*" Sugerencia : propone >
+GuiaBase "1" -- "*" Sugerencia : recibe >
+Sugerencia "0..1" -- "0..1" VersionGuia : al aprobarse genera >
+Plazo "1" .. "*" Sugerencia : fija la fecha límite >
+Sugerencia "1" -- "*" Notificacion : origina >
+Usuario "1" -- "*" Notificacion : recibe >
+Usuario "1" -- "*" EventoAuditoria : realiza >
+PeriodoBloqueo "*" .. "*" GuiaBase : impide editar >
+@enduml

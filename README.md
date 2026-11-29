@@ -118,6 +118,14 @@ Los diagramas C4 y de datos están en [`docs/arquitectura/`](docs/arquitectura/)
 | [Despliegue](docs/arquitectura/05-despliegue.png) | Red de la sala, servidor OPS y contenedores |
 | [Modelo de datos](docs/arquitectura/06-modelo-datos.png) | Las 16 tablas y sus relaciones |
 | [Clases por módulo](docs/arquitectura/07-clases-modulos.png) | Controladores y servicios de la API |
+| [Modelo conceptual](docs/arquitectura/08-modelo-conceptual.png) | Conceptos del negocio y sus relaciones |
+| [Proceso de la guía base](docs/arquitectura/09-proceso-guia.png) | Elaboración, publicación y uso de la guía |
+| [Proceso de sugerencias](docs/arquitectura/10-proceso-sugerencia.png) | Envío, plazo, aprobación o rechazo |
+| [Proceso de acceso](docs/arquitectura/11-proceso-acceso.png) | Inicio de sesión, contraseña temporal e inactividad |
+| [Secuencia de inicio de sesión](docs/arquitectura/12-secuencia-inicio-sesion.png) | Web, API, Keycloak y auditoría |
+| [Secuencia de aprobación](docs/arquitectura/13-secuencia-aprobar-sugerencia.png) | Transacción que crea la nueva versión |
+| [Estados](docs/arquitectura/14-estados.png) | Guía base y sugerencia |
+| [Navegación por rol](docs/arquitectura/15-navegacion.png) | Pantallas de cada rol |
 
 ## 3. Tecnologías
 
@@ -366,7 +374,7 @@ Nunca se hace push directo a `main` ni a `develop`.
 | Documento | Contenido |
 |---|---|
 | [`docs/branching-strategy.md`](docs/branching-strategy.md) | Estrategia de ramas y convenciones |
-| [`docs/arquitectura/`](docs/arquitectura/) | Diagramas C4, despliegue, modelo de datos y clases, con fuentes en PlantUML |
+| [`docs/arquitectura/`](docs/arquitectura/) | Diagramas C4, despliegue, modelo de datos, clases, modelo conceptual, procesos, secuencias, estados y navegación, con fuentes en PlantUML |
 | [`docs/intranet/guia-instalacion-sala.md`](docs/intranet/guia-instalacion-sala.md) | Instalación en la sala sin internet, red y respaldos |
 | [`docs/he05-sugerencias.md`](docs/he05-sugerencias.md) | Flujo de sugerencias, plazos y notificaciones |
 | [`docs/he08-auditoria.md`](docs/he08-auditoria.md) | Auditoría de acciones |

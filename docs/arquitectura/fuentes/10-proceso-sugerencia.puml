@@ -1,0 +1,32 @@
+@startuml
+!include estilo-comportamiento.iuml
+title Proceso 2. Atención de una sugerencia de mejora
+|Docente|
+start
+:Selecciona el campo de la guía publicada\ny escribe el texto propuesto y la justificación;
+|Sistema|
+:Registra la sugerencia como **pendiente**;
+:Calcula la fecha límite en días hábiles\n(8 por defecto, aviso a los 5);
+:Notifica a la coordinación;
+|Coordinador|
+:Revisa la sugerencia en su bandeja;
+if (¿Se aprueba?) then (sí)
+  |Sistema|
+  :Aplica el texto propuesto y publica\nuna **nueva versión** de la guía;
+  :Notifica al docente autor y a los\ndemás docentes del módulo;
+else (no)
+  |Coordinador|
+  :Escribe el motivo del rechazo (obligatorio);
+  |Sistema|
+  :Marca la sugerencia como **rechazada**\ny notifica el motivo al docente;
+endif
+|Sistema|
+:Registra la decisión en la auditoría;
+stop
+|Sistema|
+note right
+  Mientras esté pendiente, el sistema avisa
+  a la coordinación cuando está por vencer
+  y cuando se venció el plazo.
+end note
+@enduml

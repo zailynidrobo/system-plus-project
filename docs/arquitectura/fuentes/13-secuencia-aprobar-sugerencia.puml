@@ -1,0 +1,32 @@
+@startuml
+!include estilo-comportamiento.iuml
+title Secuencia 2. Aprobación de una sugerencia
+autonumber
+actor Coordinador
+participant "Web (Angular)" as W
+participant "API\nSuggestionsController" as C
+participant "SuggestionApprovalService" as S
+participant "KeycloakRolesGuard\nAuditInterceptor" as G
+database "PostgreSQL" as DB
+Coordinador -> W : Aprobar sugerencia
+W -> C : PATCH /api/academic/suggestions/:id/approve (Bearer)
+C -> G : verifica token y rol coordinador
+G --> C : permitido
+C -> S : approve(id, coordinador)
+S -> DB : BEGIN
+S -> DB : bloquea la sugerencia y la guía (pessimistic_write)
+alt sugerencia pendiente
+  S -> DB : guarda la nueva versión de la guía
+  S -> DB : marca la sugerencia como aprobada
+  S -> DB : crea notificaciones (autor y docentes del módulo)
+  S -> DB : COMMIT
+  S --> C : sugerencia aprobada + versión
+  C -> G : registra la acción en la auditoría
+  C --> W : 200 OK
+  W --> Coordinador : confirmación y nueva versión
+else ya fue decidida
+  S -> DB : ROLLBACK
+  S --> C : 409 conflicto
+  C --> W : mensaje "ya fue atendida"
+end
+@enduml

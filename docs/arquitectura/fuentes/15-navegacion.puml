@@ -1,0 +1,35 @@
+@startmindmap
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+<style>
+mindmapDiagram {
+  node { BackgroundColor EEF0F6; LineColor 23306B; FontColor 1F2433 }
+  :depth(0) { BackgroundColor 23306B; FontColor white }
+  :depth(1) { BackgroundColor D9DDEB }
+}
+</style>
+title Mapa de navegación por rol
+* Inicio de sesión\n/login
+** Administrador
+*** Inicio
+*** Gestión de usuarios\n(registrar, editar, desactivar,\nreactivar, restablecer contraseña)
+*** Roles y permisos\n(asignar rol, matriz de permisos)
+*** Configuración del sistema\n(plazo de sugerencias,\nperiodos de bloqueo)
+*** Auditoría
+** Coordinador
+*** Inicio
+*** Programa académico\n(módulos y competencias,\nhistorial de competencias)
+*** Guías de aprendizaje\n(crear, editar, publicar, estructura,\nbuscar, historial y versiones)
+*** Sugerencias\n(bandeja, aprobar, rechazar)
+*** Reportes\n(guías por módulo,\nsugerencias y tiempos)
+left side
+** Docente y docente autorizado
+*** Inicio
+*** Guías base\n(mis módulos, consultar, descargar)
+*** Mis versiones\n(adaptar por grupo; el autorizado\nagrega complemento)
+*** Mis sugerencias\n(proponer y seguir el estado)
+** Común a todos
+*** Campana de Notificaciones
+*** Aviso de privacidad
+*** Cerrar sesión\n(o cierre a los 30 min sin uso)
+@endmindmap

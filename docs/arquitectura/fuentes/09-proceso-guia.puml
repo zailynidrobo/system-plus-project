@@ -1,0 +1,39 @@
+@startuml
+!include estilo-comportamiento.iuml
+title Proceso 1. Elaboración y publicación de la guía base
+|Coordinador|
+start
+:Configura la estructura de campos\ndel módulo o la competencia;
+:Crea la guía base de una competencia;
+|Sistema|
+:Guarda la guía en estado **borrador**\ny registra la versión;
+|Coordinador|
+repeat
+  :Diligencia los campos y adjunta\nmateriales de apoyo (máx. 12 MB);
+  |Sistema|
+  if (¿Hay un periodo de bloqueo vigente?) then (sí)
+    :Rechaza el cambio e informa el periodo;
+  else (no)
+    :Guarda una nueva versión;
+  endif
+  |Coordinador|
+repeat while (¿Guía lista?) is (no)
+->sí;
+:Publica la guía;
+|Sistema|
+:Cambia el estado a **publicada**\ny registra la publicación en la auditoría;
+|Docente|
+:Consulta la guía de su módulo asignado;
+if (¿Qué necesita?) then (adaptarla)
+  :Crea una versión personalizada\npara su grupo;
+  |Sistema|
+  :Guarda la versión sin modificar\nla guía base;
+  |Docente|
+else (mejorarla)
+  :Propone una sugerencia\n(ver Proceso 2);
+endif
+:Descarga la guía en Word o PDF;
+|Sistema|
+:Registra la descarga en la auditoría;
+stop
+@enduml

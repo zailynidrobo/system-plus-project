@@ -1,0 +1,30 @@
+@startuml
+!include estilo-comportamiento.iuml
+title Secuencia 1. Inicio de sesión
+autonumber
+actor Usuario
+participant "Web (Angular)" as W
+participant "Nginx" as N
+participant "API\nAuthController" as A
+participant "Keycloak\n(realm system-plus)" as K
+database "PostgreSQL" as DB
+Usuario -> W : correo y contraseña
+W -> N : POST /api/auth/login
+N -> A : POST /auth/login
+A -> K : token (password grant)
+alt credenciales válidas
+  K --> A : access y refresh token
+  A -> DB : registra INGRESO en auditoría
+  A --> W : tokens + rol del usuario
+  W -> W : guarda la sesión y arma el menú del rol
+  W --> Usuario : pantalla de inicio
+else contraseña temporal
+  K --> A : acción requerida: actualizar contraseña
+  A --> W : 403 CAMBIO_CONTRASENA_REQUERIDO
+  W --> Usuario : formulario "Crea tu contraseña"
+else inválidas o cuenta bloqueada
+  K --> A : error
+  A -> DB : registra intento fallido
+  A --> W : 401 CREDENCIALES_INVALIDAS
+end
+@enduml

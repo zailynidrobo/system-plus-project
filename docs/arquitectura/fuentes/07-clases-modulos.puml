@@ -86,6 +86,10 @@ package "audit (HE-08)" {
   class AuditInterceptor <<G>>
   class AuditForbiddenFilter <<G>>
 }
+package "reports (HE-11)" {
+  class ReportsController <<C>>
+  class ReportsService <<S>>
+}
 package "common · database" {
   class ErrorLoggingFilter <<G>>
   class DatabaseModule
@@ -127,4 +131,6 @@ RolePermissionsController --> RolePermissionsService
 SessionAuditService --> AuditLogService
 AuditInterceptor --> AuditLogService
 AuditForbiddenFilter --> AuditLogService
+ReportsController --> ReportsService
+ReportsController --> GuideDocumentExportService : convierte a PDF
 @enduml

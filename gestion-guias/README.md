@@ -96,6 +96,30 @@ the realm only if you are sure it contains no data you need.
 The API does not implement the browser login flow: the client application signs in through
 Keycloak and sends the resulting access token to this API.
 
+### Inicio de sesión de System Plus
+
+El front muestra su propio formulario y la API valida las credenciales contra Keycloak con el client `system-plus-front` (Direct Access Grants). La API no guarda contraseñas ni sesiones: devuelve los tokens de Keycloak y el front los renueva antes de que venzan. Estas rutas son públicas.
+
+| Método | Ruta | Qué hace |
+| --- | --- | --- |
+| POST | `/auth/login` | Recibe `email` y `password`. Devuelve `accessToken`, `refreshToken`, `expiresIn`, `refreshExpiresIn` y `user` |
+| POST | `/auth/refresh` | Recibe `refreshToken` y devuelve una sesión nueva. `401 SESION_VENCIDA` si ya no se puede renovar |
+| POST | `/auth/logout` | Recibe `refreshToken` y cierra la sesión en Keycloak (204) |
+| POST | `/auth/temporary-password` | Primer ingreso: recibe `email`, `currentPassword` (la temporal) y `newPassword` (8 a 128 caracteres). Guarda la nueva como definitiva y devuelve la sesión |
+
+Códigos de error (`code` en el cuerpo de la respuesta):
+
+| Código | Estado | Cuándo |
+| --- | --- | --- |
+| `CREDENCIALES_INVALIDAS` | 401 | Contraseña incorrecta, usuario inexistente, desactivado o bloqueado por intentos. Es el mismo mensaje en todos los casos para no revelar cuál dato falló |
+| `CAMBIO_CONTRASENA_REQUERIDO` | 403 | La contraseña es correcta pero es temporal: hay que usar `/auth/temporary-password` |
+| `SIN_ROL` | 403 | La cuenta no tiene un rol de la app |
+| `PERFIL_INCOMPLETO` | 403 | La contraseña es correcta pero Keycloak considera la cuenta incompleta (por ejemplo, una cuenta antigua sin apellido; se corrige editando el usuario). La API deja el detalle en su consola |
+| `CONTRASENA_REPETIDA` | 400 | La nueva contraseña es igual a la temporal |
+| `SERVICIO_NO_DISPONIBLE` | 503 | Keycloak no responde |
+
+El realm bloquea la cuenta unos minutos después de 5 intentos fallidos (`bruteForceProtected`).
+
 ### HE-01 — Usuarios, roles y permisos (sobre Keycloak)
 
 Los usuarios **viven en Keycloak**; `/users` es un puente hacia la API de administración de Keycloak
@@ -127,7 +151,7 @@ Implementado en [src/academic-program](src/academic-program) (componente "Progra
 
 1. Copia `.env.example` como `.env` y ajusta Keycloak y las credenciales de tu PostgreSQL local. Crea la base vacía (`gestion_guias`); con `DB_SYNCHRONIZE=true` las tablas se crean solas al arrancar.
 2. Para las pruebas e2e copia `.env.example` como `.env.test` con una base distinta cuyo nombre termine en `_test` (las pruebas la reinician).
-3. Al arrancar se crea el programa **Técnico en Sistemas · Sede Piendamó** (código `TS`) y se cargan, si faltan, los seis módulos iniciales y sus competencias del plan. La carga es idempotente: conserva los módulos y competencias existentes y no duplica los registros.
+3. Al arrancar se crea el programa **Técnico en Sistemas · Sede Piendamó** (código `TS`) y se cargan, si faltan, los siete módulos reales del programa (Aplicaciones móviles, Ensamble y mantenimiento, Excel avanzado, Informática básica, Programación, Redes Windows y Emprendimiento) con sus competencias, definidos en `src/academic-program/default-curriculum.ts`. La carga es idempotente: conserva los módulos y competencias existentes y no duplica los registros.
 
 ```powershell
 pnpm.cmd install
@@ -139,6 +163,21 @@ pnpm.cmd run test:e2e    # requiere .env.test
 `DB_SYNCHRONIZE=true` crea las tablas de persistencia de guías al iniciar en desarrollo. Las
 pruebas e2e reinician la base configurada, por lo que `DB_NAME` en `.env.test` debe terminar
 en `_test` y apuntar a una base distinta de la de desarrollo.
+
+### Migraciones
+
+En la instalación de la sala (`DB_SYNCHRONIZE=false`) las tablas salen de las migraciones de
+`src/database/migrations`, que la API aplica sola al iniciar. Si cambias una entidad (columna, índice
+o tabla nueva), genera la migración contra una base con el esquema anterior y agrégala a
+`src/database/migrations/index.ts`:
+
+```bash
+pnpm run build
+pnpm run migration:generate src/database/migrations/DescripcionDelCambio
+```
+
+Si el comando responde *No changes in database schema were found*, las entidades y las migraciones
+están al día.
 
 ### Autenticación
 
@@ -307,7 +346,7 @@ Las tablas `academic_guide_suggestions` y `user_notifications` se crean con `DB_
 
 La carpeta **08 - HE-05 Sugerencias** de [`postman/gestion-guias_postman_collection.json`](postman/gestion-guias_postman_collection.json) usa los tokens de la carpeta 00 y un segundo docente (`teacher2Username` / `teacher2Password`, el usuario `docente_autorizado` del realm). Crea su propio módulo y guía, así que se puede repetir. Hay un entorno de ejemplo sin contraseñas en [`postman/gestion-guias.local.postman_environment.example.json`](postman/gestion-guias.local.postman_environment.example.json).
 
-Para pedir tokens con contraseña, el client del entorno (`clientId`) necesita **Direct Access Grants**. El realm de `keycloak/` no lo trae activado en ningún client: en tu Keycloak local, actívalo en *Clients → system-plus-front → Settings → Capability config → Direct access grants* (solo en desarrollo).
+Para pedir tokens con contraseña, el client del entorno (`clientId`) necesita **Direct Access Grants**. El realm de `keycloak/` ya lo trae activado en `system-plus-front`, porque lo usa el inicio de sesión de System Plus. Si tu Keycloak importó una versión anterior del realm, actívalo en *Clients → system-plus-front → Settings → Capability config → Direct access grants*.
 
 Con Keycloak, PostgreSQL y la API corriendo:
 
@@ -319,6 +358,39 @@ npx newman run postman/gestion-guias_postman_collection.json `
 ```
 
 `--working-dir postman` es para que la carpeta 01 encuentre el PDF de prueba (`postman/fixtures/material-apoyo.pdf`). La carpeta 01 usa un nombre de módulo con la hora, así que también se puede repetir.
+
+## HE-08-HU-01 — Historial de acciones de los usuarios
+
+Implementado en [src/audit/actions](src/audit/actions), al lado de los permisos por rol de HE-08-HU-02 ([src/audit/permissions](src/audit/permissions)). Qué se registra, el contrato completo para el front y los pendientes por confirmar están en [`docs/he08-auditoria.md`](../docs/he08-auditoria.md).
+
+Un interceptor global registra toda acción `POST`, `PUT`, `PATCH` o `DELETE` exitosa de un usuario con sesión; un filtro global registra los accesos denegados (403), y `AuthController` el inicio de sesión (también el fallido, sin la contraseña), el cierre y el cambio de contraseña temporal. Las consultas (`GET`) no se registran. El nombre de cada acción sale del catálogo de HE-08-HU-02. Si guardar el evento falla, la acción del usuario sale igual y el error queda en el log.
+
+### Endpoints
+
+Solo rol `admin`: sin sesión 401, con otro rol 403.
+
+| Método y ruta | Descripción |
+| --- | --- |
+| `GET /audit/actions?userId=&moduleId=&area=&result=&from=&to=&q=&page=&pageSize=` | Registro paginado, del más reciente al más antiguo: `{ items, total, page, pageSize }`. Cada ítem: `id, occurredAt, user { id, name, email, role, roleLabel }, area, action, result, statusCode, ip, entity { type, id, label }, module { id, name } \| null`. `from`/`to` son `YYYY-MM-DD` en hora de Bogotá (incluidas); `pageSize` 20 por defecto, máximo 100 |
+| `GET /audit/actions/filters` | `{ users: [{ id, name, email }], modules: [{ id, name }], areas: string[] }`, sacados de lo registrado |
+| `GET /audit/actions/:id` | Detalle con `method`, `route`, `path`, `userAgent` y `details`. 404 `NOT_FOUND` |
+
+Errores 400: `INVALID_DATE`, `INVALID_DATE_RANGE`, `INVALID_RESULT`, `INVALID_MODULE` e `INVALID_PAGE`, con el formato `{ statusCode, error, code, message }`.
+
+### Configuración
+
+La tabla `audit_events` se crea con `DB_SYNCHRONIZE=true`. Detrás de un proxy (p. ej. Docker con Nginx) pon `TRUST_PROXY=true` para tomar la IP de `X-Forwarded-For`; sin proxy déjalo en `false`.
+
+### Probar con Postman o Newman
+
+La carpeta **09 - HE-08 Auditoría (HU-01)** usa el `coordinatorToken` de la carpeta 00, el módulo de la carpeta 01 y un administrador (`adminUsername` / `adminPassword`; en el realm de desarrollo, `admin@example.com`):
+
+```powershell
+npx newman run postman/gestion-guias_postman_collection.json `
+  -e postman/gestion-guias.local.postman_environment.example.json --working-dir postman `
+  --folder "00 - Autenticación Keycloak" --folder "01 - Configuración de prueba (coordinador)" --folder "09 - HE-08 Auditoría (HU-01)" `
+  --env-var coordinatorPassword=<clave> --env-var teacherPassword=<clave> --env-var adminPassword=<clave>
+```
 
 ## Deployment
 

@@ -13,10 +13,13 @@ const guias = { roles: ['COORDINADOR'] as Role[], titulo: 'Guías de aprendizaje
 const guiasBase = { roles: ROLES_DOCENTES, titulo: 'Guías base' };
 const misVersiones = { roles: ROLES_DOCENTES, titulo: 'Mis versiones' };
 const misSugerencias = { roles: ROLES_DOCENTES, titulo: 'Mis sugerencias' };
+const auditoria = { roles: ['ADMINISTRADOR'] as Role[], titulo: 'Auditoría' };
 const sugerencias = { roles: ['COORDINADOR'] as Role[], titulo: 'Sugerencias' };
+const reportes = { roles: ['COORDINADOR'] as Role[], titulo: 'Reportes' };
 
 export const routes: Routes = [
   { path: 'login', component: Login, canActivate: [guestGuard] },
+  { path: 'privacidad', title: 'Aviso de privacidad', loadComponent: () => import('./features/legal/privacy').then((m) => m.Privacy) },
   {
     path: '',
     component: Shell,
@@ -31,8 +34,17 @@ export const routes: Routes = [
       { path: 'usuarios/:id/desactivar', loadComponent: () => import('./features/users/user-deactivate/user-deactivate').then((m) => m.UserDeactivate), canActivate: [roleGuard], data: usuarios },
       // "Asignar rol" vive bajo "Roles y permisos", como en Figma (HE-01-HU-04)
       { path: 'roles', loadComponent: () => import('./features/users/role-list/role-list').then((m) => m.RoleList), canActivate: [roleGuard], data: { ...usuarios, titulo: 'Roles y permisos' } },
+      { path: 'roles/matriz', loadComponent: () => import('./features/audit/role-permissions/role-permissions').then((m) => m.RolePermissions), canActivate: [roleGuard], data: { ...usuarios, titulo: 'Roles y permisos', subtitulo: 'Matriz de permisos' } },
       { path: 'roles/:id', loadComponent: () => import('./features/users/user-role/user-role').then((m) => m.UserRole), canActivate: [roleGuard], data: usuarios },
       { path: 'usuarios/:id/rol', redirectTo: 'roles/:id' },
+      // HE-09 · Configuración del sistema (periodos de bloqueo)
+      { path: 'configuracion', pathMatch: 'full', redirectTo: 'configuracion/sugerencias' },
+      { path: 'configuracion/sugerencias', loadComponent: () => import('./features/settings/suggestion-deadline/suggestion-deadline').then((m) => m.SuggestionDeadline), canActivate: [roleGuard], data: { ...usuarios, titulo: 'Configuración del sistema', subtitulo: 'Sugerencias' } },
+      { path: 'configuracion/periodos-bloqueo', loadComponent: () => import('./features/settings/edit-lock-periods/edit-lock-periods').then((m) => m.EditLockPeriods), canActivate: [roleGuard], data: { ...usuarios, titulo: 'Configuración del sistema', subtitulo: 'Periodos de bloqueo' } },
+      { path: 'cierres-edicion', redirectTo: 'configuracion/periodos-bloqueo' },
+
+      // HE-08 · Auditoría (solo Administrador); la matriz de permisos vive bajo Roles y permisos como en Figma
+      { path: 'auditoria', loadComponent: () => import('./features/audit/audit-log/audit-log').then((m) => m.AuditLog), canActivate: [roleGuard], data: auditoria },
 
       // HE-02 · Coordinador Académico (carga diferida para no inflar el bundle inicial)
       { path: 'modulos', loadComponent: () => import('./features/academic-program/module-list/module-list').then((m) => m.ModuleList), canActivate: [roleGuard], data: programa },
@@ -66,6 +78,8 @@ export const routes: Routes = [
       { path: 'mis-modulos/guias/:id/sugerir', loadComponent: () => import('./features/suggestions/suggest-change/suggest-change').then((m) => m.SuggestChange), canActivate: [roleGuard], data: { ...guiasBase, subtitulo: 'Sugerir cambio' } },
       { path: 'mis-sugerencias', loadComponent: () => import('./features/suggestions/my-suggestions/my-suggestions').then((m) => m.MySuggestions), canActivate: [roleGuard], data: misSugerencias },
       { path: 'mis-sugerencias/:id', loadComponent: () => import('./features/suggestions/my-suggestion/my-suggestion').then((m) => m.MySuggestion), canActivate: [roleGuard], data: misSugerencias },
+      // HE-11-HU-02 · Reportes de coordinación
+      { path: 'reportes', loadComponent: () => import('./features/reports/reports/reports').then((m) => m.Reports), canActivate: [roleGuard], data: reportes },
       { path: 'sugerencias', loadComponent: () => import('./features/suggestions/suggestion-inbox/suggestion-inbox').then((m) => m.SuggestionInbox), canActivate: [roleGuard], data: sugerencias },
       { path: 'sugerencias/:id', loadComponent: () => import('./features/suggestions/suggestion-review/suggestion-review').then((m) => m.SuggestionReview), canActivate: [roleGuard], data: sugerencias },
 

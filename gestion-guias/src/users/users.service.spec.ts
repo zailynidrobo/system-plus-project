@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { Role } from './entities/user.entity.js';
 import { KeycloakAdminService, KeycloakUser, NewKeycloakUser } from './keycloak-admin.service.js';
+import { SessionRevocationService } from './session-revocation.service.js';
 import { UsersService } from './users.service.js';
 
 /** Keycloak en memoria: imita lo justo de la API de administración para probar las reglas del servicio. */
@@ -363,5 +364,70 @@ describe('UsersService (HE-01 sobre Keycloak)', () => {
         service.updateRole(admin.id, { role: Role.DOCENTE }, 'otro'),
       ).rejects.toBeInstanceOf(BadRequestException);
     });
+  });
+
+  describe('revocación de tokens vigentes (DEF-02, DEF-04)', () => {
+    let revocation: SessionRevocationService;
+    beforeEach(() => {
+      revocation = new SessionRevocationService();
+      service = new UsersService(keycloak as unknown as KeycloakAdminService, revocation);
+    });
+    const ahora = () => Math.floor(Date.now() / 1000);
+
+    it('al desactivar, el token que ya tenía el usuario deja de servir', async () => {
+      const created = await service.create({ name: 'Usuario Prueba', email: 'u1@example.com' });
+      await service.deactivate(created.id);
+      expect(revocation.motivo(created.id, ahora() - 30)).toBe('CUENTA_DESACTIVADA');
+    });
+
+    it('al cambiar el rol, el token anterior se rechaza para renovarlo con el rol nuevo', async () => {
+      const created = await service.create({ name: 'Usuario Prueba', email: 'u2@example.com', role: Role.DOCENTE });
+      await service.updateRole(created.id, { role: Role.COORDINADOR });
+      expect(revocation.motivo(created.id, ahora() - 30)).toBe('ROL_ACTUALIZADO');
+    });
+
+    it('asignar el mismo rol no cierra la sesión', async () => {
+      const created = await service.create({ name: 'Usuario Prueba', email: 'u3@example.com', role: Role.DOCENTE });
+      await service.updateRole(created.id, { role: Role.DOCENTE });
+      expect(revocation.motivo(created.id, ahora() - 30)).toBeNull();
+    });
+  });
+});
+
+describe('UsersService · reactivar y restablecer contraseña', () => {
+  let keycloak: FakeKeycloakAdmin;
+  let service: UsersService;
+  beforeEach(() => {
+    keycloak = new FakeKeycloakAdmin();
+    service = new UsersService(keycloak as unknown as KeycloakAdminService);
+  });
+
+  it('reactiva una cuenta desactivada conservando su rol', async () => {
+    const u = await service.create({ name: 'Ana Ruiz', email: 'ana@example.com', role: Role.DOCENTE });
+    await service.deactivate(u.id);
+    const r = await service.reactivate(u.id);
+    expect(r.isActive).toBe(true);
+    expect(r.role).toBe(Role.DOCENTE);
+  });
+
+  it('no reactiva una cuenta que ya está activa', async () => {
+    const u = await service.create({ name: 'Ana Ruiz', email: 'ana2@example.com' });
+    await expect(service.reactivate(u.id)).rejects.toMatchObject({ response: { code: 'USUARIO_YA_ACTIVO' } });
+  });
+
+  it('genera una contraseña temporal nueva y cierra las sesiones', async () => {
+    const u = await service.create({ name: 'Ana Ruiz', email: 'ana3@example.com' });
+    const anterior = keycloak.passwords.get(u.id)!.value;
+    const r = await service.resetPassword(u.id, 'otro-admin');
+    expect(r.temporaryPassword).not.toBe(anterior);
+    expect(keycloak.passwords.get(u.id)).toEqual({ value: r.temporaryPassword, temporary: true });
+    expect(keycloak.loggedOut).toContain(u.id);
+  });
+
+  it('no restablece la contraseña de una cuenta desactivada ni la propia', async () => {
+    const u = await service.create({ name: 'Ana Ruiz', email: 'ana4@example.com' });
+    await expect(service.resetPassword(u.id, u.id)).rejects.toMatchObject({ response: { code: 'ACCION_SOBRE_SI_MISMO' } });
+    await service.deactivate(u.id);
+    await expect(service.resetPassword(u.id, 'otro-admin')).rejects.toMatchObject({ response: { code: 'USUARIO_INACTIVO' } });
   });
 });

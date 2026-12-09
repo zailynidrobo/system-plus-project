@@ -10,21 +10,18 @@
 
 <section class="ui-stats">
   <article class="ui-stat">
-    <span class="ui-tile"><app-icon name="graduation-cap" [size]="18" /></span>
     <div>
       <small>Plan curricular</small>
       <strong>Vigente</strong><em>Cohorte 2026</em>
     </div>
   </article>
   <article class="ui-stat">
-    <span class="ui-tile"><app-icon name="book-check" [size]="18" /></span>
     <div>
       <small>Módulos activos</small>
       <strong>{{ resumen()?.disponiblesParaGuias ?? '–' }}</strong><em>Disponibles para nuevas guías</em>
     </div>
   </article>
   <article class="ui-stat">
-    <span class="ui-tile"><app-icon name="files" [size]="18" /></span>
     <div>
       <small>Guías publicadas</small>
       <strong>{{ resumen()?.guiasPublicadas ?? '–' }}</strong><em>Historial protegido</em>
@@ -42,7 +39,7 @@
         placeholder="Buscar por nombre o código"
         aria-label="Buscar por nombre o código"
         [value]="filtro().busqueda"
-        (input)="cambiar({ busqueda: $any($event.target).value })"
+        (input)="escribir($any($event.target).value)"
       />
       <span class="ui-kbd">⌘ K</span>
     </label>
@@ -84,7 +81,7 @@
               <div class="ui-cell">
                 <span class="ui-tile ui-tile--sm"><app-icon name="book-open" [size]="16" /></span>
                 <div>
-                  <strong>{{ m.name }}</strong>
+                  <a class="ui-cell-link" [routerLink]="['/modulos', m.id]"><strong>{{ m.name }}</strong></a>
                   <small>{{ m.code }}</small>
                 </div>
               </div>
@@ -135,7 +132,7 @@
   </div>
 
   <footer class="ui-table-foot">
-    <span class="ui-cell"><i class="ui-dot"></i> El número total del plan se confirmará con el cliente.</span>
+    <span class="ui-cell"></span>
     <button type="button" class="ui-btn ui-btn--sm" (click)="verTodo()">Ver plan curricular completo</button>
   </footer>
 </section>

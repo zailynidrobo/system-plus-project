@@ -1,16 +1,21 @@
-import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { INestApplication } from '@nestjs/common';
+import { crearValidationPipe } from '../src/common/validation.js';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { Test, TestingModule } from '@nestjs/testing';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { randomUUID } from 'node:crypto';
 import { DataSource } from 'typeorm';
+import type { NextFunction, Request, Response } from 'express';
+import { GuideSearchModule } from '../src/guide-search/guide-search.module.js';
+import { GuideHistoryModule } from '../src/guide-history/guide-history.module.js';
+import { TeacherSpaceModule } from '../src/teacher-space/teacher-space.module.js';
 import { AcademicModule } from '../src/academic/academic.module.js';
 import { AcademicProgramModule } from '../src/academic-program/academic-program.module.js';
 import { ProgramsService } from '../src/academic-program/services/programs.service.js';
 import { DatabaseModule } from '../src/database/database.module.js';
 
-const parseBinaryResponse = (
+const parseBinaryResponse = ((
   response: NodeJS.ReadableStream & {
     setEncoding: (encoding: BufferEncoding) => NodeJS.ReadableStream;
     on: (
@@ -26,7 +31,10 @@ const parseBinaryResponse = (
     output += chunk;
   });
   response.on('end', () => callback(null, Buffer.from(output, 'binary')));
-};
+}) as unknown as (
+  response: request.Response,
+  callback: (error: Error | null, body: unknown) => void,
+) => void;
 
 describe('Academic API (e2e)', () => {
   let app: INestApplication<App>;
@@ -39,21 +47,25 @@ describe('Academic API (e2e)', () => {
           envFilePath: ['.env.test', '.env'],
         }),
         DatabaseModule,
+        // Búsqueda, guías base, historial y espacio docente son módulos separados (RNF-32).
+        GuideSearchModule,
         AcademicModule,
+        GuideHistoryModule,
+        TeacherSpaceModule,
         // Los módulos y competencias son los de HE-02: las guías se crean sobre ellos.
         AcademicProgramModule,
       ],
     }).compile();
 
     app = moduleFixture.createNestApplication();
-    app.useGlobalPipes(new ValidationPipe({ whitelist: true }));
+    app.useGlobalPipes(crearValidationPipe());
     const config = app.get(ConfigService);
     if (!config.get<string>('DB_NAME', '').endsWith('_test')) {
       throw new Error(
         'Las pruebas e2e reinician la base de datos: DB_NAME debe terminar en _test',
       );
     }
-    app.use((request, _response, next) => {
+    app.use((request: Request, _response: Response, next: NextFunction) => {
       const role = request.header('x-test-role') ?? 'coordinador';
       const userId = request.header('x-test-user') ?? 'test-coordinator';
       Object.assign(request, {
@@ -147,7 +159,8 @@ describe('Academic API (e2e)', () => {
     expect(guideResponse.body).toMatchObject({
       code: 'GB-MAT-01',
       title: 'Guía base · Matemáticas',
-      structureVersion: 1,
+      // La estructura cambió dos veces: campos de la competencia y campos editables por el docente.
+      structureVersion: 2,
       version: 'v0',
       competencyDeleted: false,
     });

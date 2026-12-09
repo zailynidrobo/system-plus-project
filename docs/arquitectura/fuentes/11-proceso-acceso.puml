@@ -1,0 +1,33 @@
+@startuml
+!include estilo-comportamiento.iuml
+title Proceso 3. Acceso al sistema
+|Usuario|
+start
+:Ingresa correo y contraseña;
+|Sistema|
+if (¿Credenciales válidas?) then (no)
+  if (¿5 intentos fallidos?) then (sí)
+    :Bloquea la cuenta temporalmente;
+  else (no)
+    :Muestra el error sin revelar\nsi el correo existe;
+  endif
+  stop
+else (sí)
+endif
+if (¿Contraseña temporal?) then (sí)
+  |Usuario|
+  :Crea su contraseña (mín. 8, con\nmayúscula, minúscula y número);
+  |Sistema|
+else (no)
+endif
+:Registra el ingreso en la auditoría;
+:Muestra el inicio y el menú según el rol;
+|Usuario|
+:Usa el sistema;
+|Sistema|
+if (¿30 minutos sin uso y sin\n"mantener sesión"?) then (sí)
+  :Cierra la sesión;
+else (no)
+endif
+stop
+@enduml

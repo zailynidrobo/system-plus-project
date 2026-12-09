@@ -1,0 +1,25 @@
+@startuml
+!include estilo-comportamiento.iuml
+left to right direction
+title Estados de la guía base y de la sugerencia
+state "Guía base" as G {
+  [*] --> Borrador : crear
+  Borrador --> Borrador : editar (nueva versión)
+  Borrador --> Publicada : publicar
+  Publicada --> Publicada : editar o aprobar una\nsugerencia (nueva versión)
+}
+state "Sugerencia" as S {
+  [*] --> Pendiente : el docente la envía
+  Pendiente --> Aprobada : coordinador aprueba
+  Pendiente --> Rechazada : coordinador rechaza\ncon motivo
+  Aprobada --> [*]
+  Rechazada --> [*]
+  state Pendiente {
+    state "En plazo" as EnPlazo
+    state "Por vencer" as PorVencer
+    [*] --> EnPlazo
+    EnPlazo --> PorVencer : llega el día de aviso
+    PorVencer --> Vencida : pasa la fecha límite
+  }
+}
+@enduml

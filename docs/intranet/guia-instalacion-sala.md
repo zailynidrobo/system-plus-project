@@ -188,9 +188,13 @@ Desde fuera de la sala (otra red o datos móviles) el sistema **no** se ve: solo
 3. Instalar Docker Desktop con el instalador de la USB y reiniciar.
 4. Abrir Docker Desktop. En *Settings → General* activar **Start Docker Desktop when you sign in**.
 5. Evitar que el equipo se suspenda: *Configuración → Sistema → Energía → Suspender: Nunca*.
-6. Abrir el puerto 80 en el firewall (PowerShell como administrador):
+6. Abrir el puerto 80 en el firewall con **PowerShell** como administrador (la línea empieza por `PS C:\`;
+   si es Símbolo del sistema, escribir `powershell` primero). Al copiarlo desde un PDF, revisar que
+   `-LocalPort` conserve el guion:
    ```powershell
-   New-NetFirewallRule -DisplayName "System Plus" -Direction Inbound -Protocol TCP -LocalPort 80 -RemoteAddress LocalSubnet -Profile Any -Action Allow
+   New-NetFirewallRule -DisplayName "System Plus" `
+     -Direction Inbound -Protocol TCP -LocalPort 80 `
+     -RemoteAddress LocalSubnet -Profile Any -Action Allow
    ```
    `LocalSubnet` permite la entrada solo desde la red de la sala. `-Profile Any` es necesario porque
    Windows suele clasificar como *Pública* una red sin internet.
@@ -214,6 +218,8 @@ y abrir el puerto con `sudo ufw allow 80/tcp`.
    ADMIN_NOMBRE=Laura
    ADMIN_APELLIDO=Gómez
    ```
+   Si el servidor usa una red existente de la sede (no el router propio), cambiar también
+   `CORS_ORIGIN` con su dirección, por ejemplo `CORS_ORIGIN=http://192.168.0.10,http://localhost`.
    Guardar y ejecutar el mismo comando otra vez.
 4. El script carga las imágenes, inicia los cuatro servicios y al final muestra la dirección para entrar,
    el correo del administrador y su **clave temporal**. La primera vez tarda entre 1 y 3 minutos.
@@ -273,6 +279,11 @@ Desde ese momento el sistema arranca solo cada vez que se enciende el servidor.
 |---|---|---|
 | Desde la sala no abre `http://192.168.50.10` | Firewall o IP del servidor | Revisar la regla del puerto 80 y que el servidor tenga la IP fija (`ipconfig`) |
 | Abre en el servidor pero no en otros equipos | El equipo está en otra red | Conectarlo al Wi-Fi `SystemPlus-Sala` o al router por cable |
+| El celular muestra `ERR_ADDRESS_UNREACHABLE` | El router aísla los equipos Wi-Fi entre sí | Desactivar *AP isolation* o conectar el servidor por cable al router |
+| Con la IP no abre en el servidor, pero con `localhost` sí | El navegador guardó un error de cuando el sistema arrancaba | Recargar con Ctrl + F5 |
+| El comando del firewall dice "no se reconoce" | Se abrió Símbolo del sistema | Escribir `powershell` y pegar el comando otra vez |
+| Docker Desktop dice *Resource Saver mode* | Ahorro de recursos activado | *Settings → Resource saver*: desactivarlo y aplicar |
+| La pantalla se conecta a otras redes por Wi-Fi | La dirección del sistema cambia con la red | Conectar el servidor por cable a la red de la sala con IP fija; el Wi-Fi queda libre |
 | Abre en computadores pero no en celulares | Aislamiento de clientes del router, o el celular usa datos móviles | Desactivar *AP isolation* en el router; en el celular elegir *Mantener conexión* o apagar los datos |
 | El administrador no puede entrar con la clave temporal | El `.env` se cambió después de la primera instalación | Keycloak solo lee los datos del administrador la primera vez; cambiar la clave desde la consola de Keycloak |
 | "No pudimos conectar con el servicio de acceso" | Keycloak todavía arranca | Esperar 2 minutos; revisar `docker compose ps` |
